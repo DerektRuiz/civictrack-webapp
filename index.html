@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicTrack — Obras claras, ciudad que avanza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===================== GATE: ELEGIR ROL ===================== -->
+  <div class="screen active" id="screen-gate">
+    <div class="gate">
+      <div class="gate-card">
+        <div class="gate-mark"><svg class="icon" style="stroke:#fff;width:30px;height:30px" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></div>
+        <h1>CivicTrack</h1>
+        <p class="tagline">Obras claras, ciudad que avanza</p>
+        <div class="role-options">
+          <button class="role-btn citizen" onclick="goAuth('citizen','login')">
+            <div class="ricon"><svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <div><strong>Soy ciudadano</strong><span>Consulta obras, reporta incidencias</span></div>
+          </button>
+          <button class="role-btn officer" onclick="goAuth('officer','login')">
+            <div class="ricon"><svg class="icon" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></div>
+            <div><strong>Soy funcionario público</strong><span>Gestiona proyectos y reportes</span></div>
+          </button>
+        </div>
+        <p class="gate-foot">¿No tienes cuenta? Elige tu perfil y luego pulsa <a onclick="goAuth(pendingRole||'citizen','register')">Crear cuenta</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== AUTH: LOGIN ===================== -->
+  <div class="screen" id="screen-login">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="back" onclick="showScreen('screen-gate')"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Volver</div>
+        <span class="auth-badge" id="login-badge"></span>
+        <h2>Ingresar a CivicTrack</h2>
+        <p class="sub" id="login-sub"></p>
+        <form id="form-login" onsubmit="handleLogin(event)">
+          <div class="field" id="field-login-email">
+            <label>Correo electrónico</label>
+            <input type="email" id="login-email" placeholder="tu@correo.com" required>
+            <div class="field-error">Ingresa un correo válido para continuar.</div>
+          </div>
+          <div class="field" id="field-login-pass">
+            <label>Contraseña</label>
+            <input type="password" id="login-pass" placeholder="••••••••" required>
+            <div class="field-error">La contraseña es obligatoria.</div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
+        </form>
+        <p class="auth-switch">¿No tienes cuenta? <a onclick="goAuth(currentRole,'register')">Regístrate</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== AUTH: REGISTRO ===================== -->
+  <div class="screen" id="screen-register">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="back" onclick="showScreen('screen-gate')"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Volver</div>
+        <span class="auth-badge" id="register-badge"></span>
+        <h2>Crea tu cuenta</h2>
+        <p class="sub" id="register-sub"></p>
+        <form id="form-register" onsubmit="handleRegister(event)">
+          <div class="field" id="field-reg-name">
+            <label>Nombre completo</label>
+            <input type="text" id="reg-name" placeholder="Nombre y apellido" required>
+            <div class="field-error">Ingresa tu nombre completo.</div>
+          </div>
+          <div class="field" id="field-reg-email">
+            <label>Correo electrónico</label>
+            <input type="email" id="reg-email" placeholder="tu@correo.com" required>
+            <div class="field-error">Este correo ya está registrado. ¿Quieres iniciar sesión?</div>
+          </div>
+          <div class="field" id="field-reg-pass">
+            <label>Contraseña</label>
+            <input type="password" id="reg-pass" placeholder="Mínimo 8 caracteres" required>
+            <div class="field-hint">Usa al menos 8 caracteres, combinando letras y números.</div>
+            <div class="field-error">La contraseña no cumple los requisitos mínimos.</div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Crear cuenta</button>
+        </form>
+        <p class="auth-switch">¿Ya tienes cuenta? <a onclick="goAuth(currentRole,'login')">Inicia sesión</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CIUDADANO: APP ===================== -->
+  <div class="screen" id="screen-citizen">
+    <div class="citizen-shell">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-mark"><svg class="icon" style="stroke:#fff" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></div>
+          CivicTrack <span class="brand-tag">Portal ciudadano</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="user-pill" onclick="logout()">
+            <span class="avatar" id="citizen-initials">CV</span>
+            <span id="citizen-name">Carmen V.</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="citizen-body">
+
+        <!-- VIEW: MAPA -->
+        <div class="view active" id="view-mapa" style="padding:0;">
+          <div style="position:relative;">
+            <div class="map-toolbar">
+              <div class="search-box">
+                <svg class="icon" style="width:16px;height:16px;stroke:var(--gray-500)" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="map-search" placeholder="Buscar obra por nombre o distrito..." oninput="renderMap()">
+              </div>
+              <div class="filter-chip">
+                <svg class="icon" style="width:15px;height:15px;stroke:var(--gray-500)" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+                <select id="map-filter-estado" onchange="renderMap()">
+                  <option value="todos">Todos los estados</option>
+                  <option value="ejecucion">En ejecución</option>
+                  <option value="alerta">Con alerta</option>
+                  <option value="paralizada">Paralizada</option>
+                  <option value="finalizada">Finalizada</option>
+                </select>
+              </div>
+            </div>
+            <div id="map"></div>
+            <div class="map-legend">
+              <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>En ejecución</div>
+              <div class="legend-item"><span class="legend-dot" style="background:var(--orange)"></span>Alerta</div>
+              <div class="legend-item"><span class="legend-dot" style="background:var(--red)"></span>Paralizada</div>
+            </div>
+            <button class="map-fab" onclick="openReportModal()">
+              <svg class="icon" style="width:17px;height:17px;stroke:#fff" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              Reportar
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW: DETALLE DE OBRA -->
+        <div class="view" id="view-detalle">
+          <div id="detalle-content"></div>
+        </div>
+
+        <!-- VIEW: NOTIFICACIONES -->
+        <div class="view" id="view-notif">
+          <div class="view-header"><h2>Notificaciones</h2><p>Alertas y novedades de obras cercanas a ti</p></div>
+          <div class="view-body" id="notif-list"></div>
+        </div>
+
+        <!-- VIEW: MIS REPORTES -->
+        <div class="view" id="view-reportes">
+          <div class="view-header"><h2>Mis reportes</h2><p>Seguimiento de las incidencias que has enviado</p></div>
+          <div class="view-body" id="reportes-list"></div>
+        </div>
+
+        <!-- VIEW: PERFIL -->
+        <div class="view" id="view-perfil">
+          <div class="view-header"><h2>Mi cuenta</h2><p>Información de tu perfil ciudadano</p></div>
+          <div class="view-body">
+            <div class="section-card">
+              <div style="display:flex; align-items:center; gap:14px; margin-bottom:6px;">
+                <span class="avatar" style="width:48px;height:48px;font-size:16px" id="perfil-initials">CV</span>
+                <div>
+                  <strong style="font-size:15px" id="perfil-name">Carmen Villanueva Ramos</strong>
+                  <p class="text-muted" id="perfil-email">carmen.villanueva@correo.com</p>
+                </div>
+              </div>
+            </div>
+            <div class="section-card">
+              <h3>Idioma / Language</h3>
+              <select id="lang-select" onchange="setLang(this.value)" style="width:100%; border:1.5px solid var(--gray-300); border-radius:10px; padding:11px; font-size:14px;">
+                <option value="es">Español</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <button class="btn btn-block" onclick="logout()">Cerrar sesión</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="bottom-nav">
+        <button class="nav-item active" data-view="mapa" onclick="citizenNav('mapa')">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V0l-7 4-8-4-7 6z"/></svg> Mapa
+        </button>
+        <button class="nav-item" data-view="reportes" onclick="citizenNav('reportes')">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> Reportes
+        </button>
+        <button class="nav-item" data-view="notif" onclick="citizenNav('notif')">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> Alertas
+        </button>
+        <button class="nav-item" data-view="perfil" onclick="citizenNav('perfil')">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Cuenta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FUNCIONARIO: APP ===================== -->
+  <div class="screen" id="screen-officer">
+    <div class="officer-shell">
+      <div class="sidebar">
+        <div class="side-brand">
+          <div class="brand-mark"><svg class="icon" style="stroke:#fff;width:18px;height:18px" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></div>
+          CivicTrack
+        </div>
+        <div class="side-nav">
+          <button class="side-link active" data-view="dashboard" onclick="officerNav('dashboard')">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg> Dashboard
+          </button>
+          <button class="side-link" data-view="proyectos" onclick="officerNav('proyectos')">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Proyectos
+          </button>
+          <button class="side-link" data-view="incidencias" onclick="officerNav('incidencias')">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg> Incidencias
+          </button>
+          <button class="side-link" data-view="reportes-of" onclick="officerNav('reportes-of')">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg> Reportes
+          </button>
+        </div>
+        <div class="side-foot">
+          <button class="user-pill" style="width:100%" onclick="logout()">
+            <span class="avatar" id="officer-initials-side">RC</span>
+            <span id="officer-name-side">Roberto Chávez</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="officer-main">
+        <div class="topbar" style="display:flex;">
+          <div class="brand" style="display:none;"></div>
+          <div style="font-weight:700; font-size:15px; color:var(--gray-700)" id="officer-topbar-title">Dashboard</div>
+          <div class="topbar-actions">
+            <button class="btn-icon btn" title="Idioma" onclick="toggleOfficerLang()">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </button>
+            <button class="user-pill" onclick="logout()">
+              <span class="avatar" id="officer-initials">RC</span>
+              <span id="officer-name">Roberto Chávez</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="officer-content">
+
+          <!-- OFFICER VIEW: DASHBOARD -->
+          <div class="officer-view active" id="ofview-dashboard">
+            <div class="page-head">
+              <div>
+                <h2>Hola, Roberto</h2>
+                <p>Resumen de tus proyectos de infraestructura — Municipalidad de Ate</p>
+              </div>
+              <button class="btn btn-primary" onclick="officerNav('proyectos'); openProjectModal();">
+                <svg class="icon" style="width:15px;height:15px;display:inline;vertical-align:-2px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Nuevo proyecto
+              </button>
+            </div>
+
+            <div class="kpi-grid" id="kpi-grid"></div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Proyectos con alerta activa</h3>
+                <button class="btn btn-sm" onclick="officerNav('proyectos')">Ver todos</button>
+              </div>
+              <div id="alert-projects-list"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Incidencias ciudadanas recientes</h3>
+                <button class="btn btn-sm" onclick="officerNav('incidencias')">Ver todas</button>
+              </div>
+              <div id="recent-incidencias-list"></div>
+            </div>
+          </div>
+
+          <!-- OFFICER VIEW: PROYECTOS -->
+          <div class="officer-view" id="ofview-proyectos">
+            <div class="page-head">
+              <div>
+                <h2>Mis proyectos</h2>
+                <p>Gestiona el cronograma, presupuesto y estado de tus obras</p>
+              </div>
+              <button class="btn btn-primary" onclick="openProjectModal()">
+                <svg class="icon" style="width:15px;height:15px;display:inline;vertical-align:-2px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Nuevo proyecto
+              </button>
+            </div>
+            <div class="panel" style="padding:0; overflow:hidden;">
+              <div class="table-wrap">
+                <table class="data-table" id="proyectos-table">
+                  <thead><tr><th>Proyecto</th><th>Distrito</th><th>Avance</th><th>Presupuesto</th><th>Estado</th><th></th></tr></thead>
+                  <tbody id="proyectos-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- OFFICER VIEW: INCIDENCIAS -->
+          <div class="officer-view" id="ofview-incidencias">
+            <div class="page-head">
+              <div>
+                <h2>Incidencias ciudadanas</h2>
+                <p>Revisa y responde a los reportes enviados por la ciudadanía</p>
+              </div>
+            </div>
+            <div class="tab-row">
+              <button class="tab-btn active" data-status="todas" onclick="filterIncidencias('todas',this)">Todas</button>
+              <button class="tab-btn" data-status="Recibido" onclick="filterIncidencias('Recibido',this)">Pendientes</button>
+              <button class="tab-btn" data-status="En revisión" onclick="filterIncidencias('En revisión',this)">En revisión</button>
+              <button class="tab-btn" data-status="Respondido" onclick="filterIncidencias('Respondido',this)">Respondidas</button>
+            </div>
+            <div class="panel" id="incidencias-officer-list"></div>
+          </div>
+
+          <!-- OFFICER VIEW: REPORTES -->
+          <div class="officer-view" id="ofview-reportes-of">
+            <div class="page-head">
+              <div>
+                <h2>Reportes de rendición de cuentas</h2>
+                <p>Genera reportes periódicos de avance físico y presupuestal</p>
+              </div>
+            </div>
+            <div class="panel">
+              <h3 style="margin-bottom:14px;">Generar nuevo reporte</h3>
+              <div class="form-grid">
+                <div class="field"><label>Proyecto</label>
+                  <select id="report-project"></select>
+                </div>
+                <div class="field"><label>Período</label>
+                  <select id="report-period">
+                    <option>Junio 2026</option>
+                    <option>Mayo 2026</option>
+                    <option>Abril 2026</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="generateReport()">
+                <svg class="icon" style="width:15px;height:15px;display:inline;vertical-align:-2px" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5"/><path d="M21 21H3"/></svg> Generar reporte PDF
+              </button>
+            </div>
+            <div class="panel">
+              <h3 style="margin-bottom:6px;">Historial de reportes</h3>
+              <div id="report-history"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="officer-mobnav">
+          <button class="nav-item active" data-view="dashboard" onclick="officerNav('dashboard')">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg> Inicio
+          </button>
+          <button class="nav-item" data-view="proyectos" onclick="officerNav('proyectos')">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Proyectos
+          </button>
+          <button class="nav-item" data-view="incidencias" onclick="officerNav('incidencias')">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg> Incid.
+          </button>
+          <button class="nav-item" data-view="reportes-of" onclick="officerNav('reportes-of')">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg> Reportes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== MODAL: REPORTAR INCIDENCIA ===================== -->
+<div class="modal-overlay" id="modal-report">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>Reportar incidencia</h3>
+      <button class="modal-close" onclick="closeReportModal()"><svg class="icon" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <p class="modal-sub">Tu reporte quedará registrado con seguimiento oficial</p>
+    <form id="form-report" onsubmit="submitReport(event)">
+      <div class="field">
+        <label>Obra relacionada</label>
+        <select id="report-obra" required></select>
+      </div>
+      <div class="field">
+        <label>Tipo de incidencia</label>
+        <select id="report-tipo" required>
+          <option>Paralización de obra</option>
+          <option>Daño a vía o vereda</option>
+          <option>Incumplimiento de horario</option>
+          <option>Falta de señalización de seguridad</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Descripción</label>
+        <textarea id="report-desc" rows="3" placeholder="Describe lo que observaste..." required></textarea>
+      </div>
+      <div class="field">
+        <label>Foto de evidencia</label>
+        <div class="upload-zone" id="upload-zone" onclick="simulateUpload()">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+          Toca para adjuntar una foto
+        </div>
+        <div class="upload-preview" id="upload-preview" style="display:none;">
+          <svg class="icon" style="width:16px;height:16px;stroke:var(--green)" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          foto_incidencia.jpg adjuntada
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:20px;">
+        <label>Ubicación</label>
+        <div style="display:flex; align-items:center; gap:8px; background:var(--green-light); color:var(--green); padding:11px 13px; border-radius:10px; font-size:13.5px; font-weight:600;">
+          <svg class="icon" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Ubicación actual confirmada
+        </div>
+      </div>
+      <button type="submit" class="btn btn-orange btn-block">Enviar reporte</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== MODAL: NUEVO PROYECTO ===================== -->
+<div class="modal-overlay" id="modal-project">
+  <div class="modal-sheet" style="max-width:600px;">
+    <div class="modal-head">
+      <h3>Registrar nuevo proyecto</h3>
+      <button class="modal-close" onclick="closeProjectModal()"><svg class="icon" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <p class="modal-sub">Completa los datos esenciales de la obra pública</p>
+    <form id="form-project" onsubmit="submitProject(event)">
+      <div class="form-grid">
+        <div class="field full">
+          <label>Nombre del proyecto</label>
+          <input type="text" id="proj-name" placeholder="Ej. Pista y vereda Av. Los Próceres" required>
+        </div>
+        <div class="field">
+          <label>Distrito</label>
+          <input type="text" id="proj-distrito" placeholder="Ej. Ate" required>
+        </div>
+        <div class="field">
+          <label>Contratista</label>
+          <input type="text" id="proj-contratista" placeholder="Razón social" required>
+        </div>
+        <div class="field">
+          <label>Presupuesto (S/.)</label>
+          <input type="number" id="proj-presupuesto" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label>Fecha de entrega estimada</label>
+          <input type="date" id="proj-fecha" required>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block mt12">Publicar proyecto</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span id="toast-text"></span></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/data/mock-data.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/citizen.js"></script>
+<script src="js/officer.js"></script>
+<script src="js/utils.js"></script>
+</body>
+</html>
